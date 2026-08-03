@@ -21,6 +21,10 @@ jobs:
   perf:
     name: k6 performance
     runs-on: ubuntu-latest
+    # peaceiris/actions-gh-pages pushes to the gh-pages branch; a new repo's
+    # default GITHUB_TOKEN is read-only, so grant write access to contents.
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5
