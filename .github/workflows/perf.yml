@@ -11,7 +11,7 @@ on:
         description: Which profile to run on top of smoke+load
         type: choice
         default: stress
-        options: [stress, spike, breakpoint, soak, none]
+        options: [stress, spike, breakpoint, soak, starvation, none]
 
 concurrency:
   group: perf-${{ github.ref }}
