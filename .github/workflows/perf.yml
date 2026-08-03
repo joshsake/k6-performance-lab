@@ -1,0 +1,76 @@
+name: Performance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Which profile to run on top of smoke+load
+        type: choice
+        default: stress
+        options: [stress, spike, breakpoint, soak, none]
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    name: k6 performance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+
+      - name: Install k6
+        run: |
+          curl -sL https://github.com/grafana/k6/releases/download/v0.49.0/k6-v0.49.0-linux-amd64.tar.gz | tar xz
+          echo "$PWD/k6-v0.49.0-linux-amd64" >> "$GITHUB_PATH"
+
+      - name: Start sample API
+        run: |
+          node target/server.js > target.log 2>&1 &
+          echo "TARGET_PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 20); do
+            curl -sf http://localhost:3000/health && break
+            echo "waiting for target ($i)"; sleep 1
+          done
+
+      - name: Smoke test
+        run: k6 run scenarios/smoke.js
+
+      # The load scenario enforces the SLOs in lib/config.js. If a change
+      # regresses p95/error-rate past objective, k6 exits non-zero and this
+      # fails — the whole point of the gate.
+      - name: Load test (SLO gate)
+        run: k6 run scenarios/load.js
+
+      # Heavier profiles are opt-in via workflow_dispatch so normal pushes stay
+      # fast. They are observational (relaxed thresholds), so they do not gate.
+      - name: Extra profile (${{ github.event.inputs.profile }})
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile != 'none'
+        run: k6 run scenarios/${{ github.event.inputs.profile }}.js
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-reports
+          path: reports/
+          if-no-files-found: warn
+
+      - name: Publish reports to Pages
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./reports
+          destination_dir: reports

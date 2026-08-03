@@ -1,0 +1,16 @@
+{
+  "name": "k6-performance-lab",
+  "version": "1.0.0",
+  "description": "A k6 performance-testing lab: smoke, load, stress, spike, soak, and breakpoint profiles against a self-contained sample API with a deliberate bottleneck.",
+  "private": true,
+  "scripts": {
+    "start:target": "node target/server.js",
+    "smoke": "k6 run scenarios/smoke.js",
+    "load": "k6 run scenarios/load.js",
+    "stress": "k6 run scenarios/stress.js",
+    "spike": "k6 run scenarios/spike.js",
+    "soak": "k6 run scenarios/soak.js",
+    "breakpoint": "k6 run scenarios/breakpoint.js"
+  },
+  "license": "MIT"
+}
