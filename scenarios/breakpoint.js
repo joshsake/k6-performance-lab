@@ -8,8 +8,16 @@
 // simply sends fewer requests and hides its own limit.
 //
 // It targets /api/search directly (the known hot path) and ramps the rate until
-// the latency threshold trips, which aborts the run and marks the breaking
-// point.
+// the system can no longer keep up.
+//
+// The breaking signal here is DROPPED ITERATIONS, not latency. With an
+// arrival-rate executor, once every preallocated VU is busy waiting on the
+// saturated server, k6 cannot start new iterations and drops them rather than
+// queueing them — so latency plateaus (the requests that DO run finish in
+// bounded time) while dropped_iterations climbs. Dropped iterations is
+// therefore the honest "past capacity" signal; p95 is kept as a reported,
+// non-aborting threshold. The capacity is the throughput ceiling k6 reports as
+// http_reqs/s just before the drops begin.
 
 import http from 'k6/http';
 import { check } from 'k6';
@@ -35,11 +43,13 @@ export const options = {
     },
   },
   thresholds: {
-    // When search p95 crosses 1s the service is past useful capacity — abort and
-    // record where. This is the breaking point.
-    'http_req_duration{name:GET /api/search}': [
-      { threshold: 'p(95)<1000', abortOnFail: true, delayAbortEval: '10s' },
+    // Past capacity: k6 is dropping iterations it cannot start because every VU
+    // is stuck on the saturated server. Abort once that has been sustained.
+    dropped_iterations: [
+      { threshold: 'count<1000', abortOnFail: true, delayAbortEval: '15s' },
     ],
+    // Reported for the record, not a gate — it plateaus rather than exploding.
+    'http_req_duration{name:GET /api/search}': ['p(95)<5000'],
   },
 };
 
