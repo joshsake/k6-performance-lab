@@ -24,14 +24,17 @@
  * Tunables via env:
  *   PORT            (default 3000)
  *   CATALOG_SIZE    (default 50000) — bigger catalogue = slower search
- *   SEARCH_WORK     (default 25)    — synthetic scoring iterations per item
+ *   SEARCH_WORK     (default 60)    — synthetic scoring iterations per item.
+ *                                     Sized so search stays fast at normal load
+ *                                     but saturates one core within the
+ *                                     breakpoint profile's reachable rate range.
  */
 
 const http = require('http');
 
 const PORT = Number(process.env.PORT || 3000);
 const CATALOG_SIZE = Number(process.env.CATALOG_SIZE || 50000);
-const SEARCH_WORK = Number(process.env.SEARCH_WORK || 25);
+const SEARCH_WORK = Number(process.env.SEARCH_WORK || 60);
 
 // ─── Seed data (deterministic, so runs are comparable) ──────────────────────
 
