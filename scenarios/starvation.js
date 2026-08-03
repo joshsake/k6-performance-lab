@@ -23,14 +23,17 @@ import { htmlSummary } from '../lib/report.js';
 
 export const options = {
   scenarios: {
-    // The flood: enough search RPS to keep the single core busy.
+    // The flood: 40 VUs hammering search back-to-back with no think time.
+    //
+    // constant-VUs on purpose, not arrival-rate: an arrival-rate flood self-
+    // limits (it drops iterations it cannot start), so the event loop keeps
+    // small gaps a light probe slips into and no starvation shows. Holding 40
+    // requests permanently in flight instead keeps a backlog on the single
+    // thread, which is exactly the condition that starves other endpoints.
     flood: {
-      executor: 'constant-arrival-rate',
-      rate: 160,
-      timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 200,
-      maxVUs: 400,
+      executor: 'constant-vus',
+      vus: 40,
+      duration: '45s',
       exec: 'flood',
     },
     // The victim: a gentle, constant probe of an O(1) endpoint. 10 rps is
@@ -39,9 +42,9 @@ export const options = {
       executor: 'constant-arrival-rate',
       rate: 10,
       timeUnit: '1s',
-      duration: '1m',
-      preAllocatedVUs: 20,
-      maxVUs: 50,
+      duration: '45s',
+      preAllocatedVUs: 30,
+      maxVUs: 80,
       exec: 'probe',
     },
   },
