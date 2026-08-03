@@ -48,11 +48,11 @@ Design choices worth noting:
 - **Arrival-rate, not VUs, for the breakpoint.** Capacity is requests/second, not
   users. With a fixed VU count a slow endpoint just sends fewer requests and
   hides its own ceiling; a fixed arrival rate forces the question.
-- **SLOs per endpoint, not one global number.** The load gate holds the fast read
-  and write paths to tight percentiles (`browse` p95 < 150 ms, `order` p95 <
-  250 ms) but does not put the same bar on full-text search — a key lookup and a
-  search have no business sharing an SLO. Search is characterized separately by
-  the breakpoint profile.
+- **SLOs per endpoint, not one global number.** The load gate holds each path to
+  its own bar — `browse` p95 < 40 ms, `order` p95 < 60 ms, `search` p95 < 150 ms
+  — because a full-text search and an O(1) lookup have no business sharing an
+  objective. Search's ceiling is characterized separately by the breakpoint
+  profile.
 - **Realistic traffic mix.** `lib/journey.js` weights requests 60% browse / 25%
   search / 15% order with think time, so load is shaped like traffic rather than
   a tight benchmark loop.

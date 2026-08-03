@@ -35,6 +35,11 @@ jobs:
           curl -sL https://github.com/grafana/k6/releases/download/v0.49.0/k6-v0.49.0-linux-amd64.tar.gz | tar xz
           echo "$PWD/k6-v0.49.0-linux-amd64" >> "$GITHUB_PATH"
 
+      # k6's handleSummary writes into reports/, but that dir is gitignored so it
+      # is absent on a fresh checkout and k6 will not create it. Make it first.
+      - name: Prepare reports dir
+        run: mkdir -p reports
+
       - name: Start sample API
         run: |
           node target/server.js > target.log 2>&1 &
